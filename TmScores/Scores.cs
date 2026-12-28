@@ -10,6 +10,12 @@ public sealed class Scores : IReadableWritable
 
     public string LeagueName { get => leagueName; set => leagueName = value; }
     public RecordUnit<int>[] Skillpoints { get => skillpoints; set => skillpoints = value; }
+
+    /// <summary>
+    /// Which score in <see cref="Skillpoints"/> is the best. When <see langword="null"/>, <see cref="ScoreOrder.HighestFirst"/> is written for <see cref="GeneralScores"/> and <see cref="ScoreOrder.LowestFirst"/> for map scores.
+    /// </summary>
+    public ScoreOrder? SkillpointsOrder { get; set; }
+
     public HighScore[] HighScores { get => highScores; set => highScores = value; }
     public int TotalCount => skillpoints.Sum(x => x.Count);
 
@@ -17,36 +23,23 @@ public sealed class Scores : IReadableWritable
     {
         rw.String(ref leagueName);
 
-        var hasRecordUnits = rw.IsGeneralScores || rw.Boolean(skillpoints.Length > 0);
+        // Always written as true like the original files, even for an empty ranking. The game would keep its old ranking otherwise
+        var hasRecordUnits = rw.IsGeneralScores || rw.Boolean(true);
 
         if (hasRecordUnits)
         {
-            rw.RecordsBuffer(ref skillpoints);
-        }
+            var order = SkillpointsOrder ?? (rw.IsGeneralScores ? ScoreOrder.HighestFirst : ScoreOrder.LowestFirst);
+            rw.RecordsBuffer(ref skillpoints, ref order);
 
-        var (sizeOfRanksInt, sizeOfScoresInt) = rw.Reader?.ReadSizesMask2() ?? (4, 4);
-
-        if (rw.Writer is not null)
-        {
-            if (highScores.Length > 0)
+            if (rw.Reader is not null)
             {
-                sizeOfRanksInt = highScores.Max(x => x.Rank) switch
-                {
-                    < byte.MaxValue - 1 => 1,
-                    < ushort.MaxValue - 1 => 2,
-                    _ => 4
-                };
-
-                sizeOfScoresInt = highScores.Max(x => x.Score) switch
-                {
-                    < byte.MaxValue - 1 => 1,
-                    < ushort.MaxValue - 1 => 2,
-                    _ => 4
-                };
+                SkillpointsOrder = order;
             }
-
-            rw.Writer.WriteSizesMask2(sizeOfRanksInt, sizeOfScoresInt);
         }
+
+        // Always written as 4 bytes like the original files, narrower integers can't hold -1 and -2 safely
+        var (sizeOfRanksInt, sizeOfScoresInt) = rw.Reader?.ReadSizesMask2() ?? (4, 4);
+        rw.Writer?.WriteSizesMask2(sizeOfRanksInt, sizeOfScoresInt);
 
         var highScoreCount = rw.Int32(highScores.Length);
 

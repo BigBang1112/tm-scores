@@ -7,8 +7,14 @@ namespace TmScores;
 public sealed class ChallengeScores : IScores, ICollection<Scores>
 {
     private List<Scores> challengeScores = [];
+    private List<Scores> groupScores = [];
 
     public DateTimeOffset? Timestamp { get; }
+
+    /// <summary>
+    /// Scores of the player's groups, stored after the zones. The zones are the items of this collection.
+    /// </summary>
+    public List<Scores> GroupScores { get => groupScores; set => groupScores = value; }
 
     public int Count => challengeScores.Count;
 
@@ -89,6 +95,7 @@ public sealed class ChallengeScores : IScores, ICollection<Scores>
     public void ReadWrite(ScoresReaderWriter rw)
     {
         rw.ListReadableWritable(ref challengeScores, lengthPrefixAsByte: true);
+        rw.ListReadableWritable(ref groupScores, lengthPrefixAsByte: true);
     }
 
     public Scores GetLeagueByName(string name)

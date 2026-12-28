@@ -205,12 +205,13 @@ public sealed class ScoresReaderWriter
         return value.ToArray();
     }
 
-    public RecordUnit<int>[] RecordsBuffer(RecordUnit<int>[] value)
+    public RecordUnit<int>[] RecordsBuffer(RecordUnit<int>[] value, ref ScoreOrder order)
     {
-        value = Reader?.ReadRecordsBuffer() ?? value;
-        Writer?.WriteRecordsBuffer(value);
+        value = Reader?.ReadRecordsBuffer(out order) ?? value;
+        Writer?.WriteRecordsBuffer(value, order);
         return value;
     }
 
-    public void RecordsBuffer([NotNullIfNotNull(nameof(value))] ref RecordUnit<int>[] value) => value = RecordsBuffer(value);
+    public void RecordsBuffer([NotNullIfNotNull(nameof(value))] ref RecordUnit<int>[] value, ref ScoreOrder order)
+        => value = RecordsBuffer(value, ref order);
 }

@@ -118,11 +118,11 @@ internal sealed class ScoresReader(Stream input, bool leaveOpen = true)
         }
     }
 
-    public RecordUnit<int>[] ReadRecordsBuffer()
+    public RecordUnit<int>[] ReadRecordsBuffer(out ScoreOrder order)
     {
         var (sizeOfScoreInt, sizeOfCountsInt) = ReadSizesMask2();
 
-        _ = ReadByte(); // CompareAsc if 1? otherwise CompareDesc
+        order = (ScoreOrder)ReadByte(); // CompareAsc if 1, otherwise CompareDesc
 
         // SRecordUnit array
 

@@ -82,9 +82,33 @@ var scores = new ChallengeScores
 scores.Serialize("challenge.gz");
 ```
 
-`Scores` stores skillpoint totals as `RecordUnit<int>` values: `Score` is the value and `Count` is the number of players with it. Each `HighScore` contains a rank, score, login, nickname, and, in campaign score version 8, optional `FilePath` and `GhostUrl` values.
+`Scores.Skillpoints` is the ranking, stored as `RecordUnit<int>` values. `Score` is a time in map scores and skill points in `GeneralScores`, and `Count` is the number of players with it.
 
-`CampaignScores` contains `CampaignLeague` items. Each league has `ChallengeScores` per map and `MedalLeagues` per league, medal data is split into `Race`, `Puzzle`, `Platform`, and `Stunts` play modes.
+Each `HighScore` contains a rank, score, login, nickname, and, in campaign score version 8, optional `FilePath` and `GhostUrl` values.
+
+`CampaignScores` contains `CampaignLeague` items. Each league has `ChallengeScores` per map and `MedalLeagues` per league. Medal data is split into `Race`, `Puzzle`, `Platform`, and `Stunts` play modes.
+
+### Ranking order
+
+Each ranking tells the game which score is the best.
+
+| Ranking | Default order | Change it with |
+|---|---|---|
+| Map scores | `ScoreOrder.LowestFirst` | `Scores.SkillpointsOrder` |
+| `GeneralScores` | `ScoreOrder.HighestFirst` | `Scores.SkillpointsOrder` |
+| Medals | `ScoreOrder.HighestFirst` | `CampaignMedalPlayMode.Order` |
+
+**Sort the entries in the same order before you save them.** The special values `-1` and `-2` count as the highest scores, with `-1` above `-2`.
+
+### Group scores
+
+Zones are the items of `ChallengeScores`, and player groups are in `GroupScores`. You can leave it empty.
+
+```cs
+scores.GroupScores.Add(new Scores { LeagueName = "My group" });
+```
+
+`ChallengeScores` only supports the TrackMania Forever format. ManiaPlanet 3 also expects file paths and ghost URLs in these files, which isn't supported yet.
 
 ## Showcase
 

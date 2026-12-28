@@ -95,49 +95,23 @@ internal sealed class ScoresWriter(Stream output, bool leaveOpen = true)
         }
     }
 
-    public void WriteRecordsBuffer(RecordUnit<int>[] array)
+    public void WriteRecordsBuffer(RecordUnit<int>[] array, ScoreOrder order)
     {
-        if (array.Length == 0)
-        {
-            WriteSizesMask2(1, 1);
-            Write((byte)0);
-            Write(0);
-            return;
-        }
-
-        var sizeOfScoreInt = array.Max(x => (uint)x.Score) switch
-        {
-            <= byte.MaxValue => 1,
-            <= ushort.MaxValue => 2,
-            _ => 4
-        };
-
-        var sizeOfCountsInt = array.Max(x => (uint)x.Count) switch
-        {
-            <= byte.MaxValue => 1,
-            <= ushort.MaxValue => 2,
-            _ => 4
-        };
-
-        WriteSizesMask2(sizeOfScoreInt, sizeOfCountsInt);
-        Write((byte)0); // CompareAsc if 1? otherwise CompareDesc
+        // Always 4 bytes like the original files. ManiaPlanet 3 reads 254 and 255 in narrower integers as -2 and -1.
+        WriteSizesMask2(sizeof(int), sizeof(int));
+        Write((byte)order);
         Write(array.Length);
 
-        Span<byte> scoreSpan = new byte[array.Length * sizeOfScoreInt];
-        Span<byte> countSpan = new byte[array.Length * sizeOfCountsInt];
-        
-        Span<byte> temp4Bytes = stackalloc byte[4];
+        Span<byte> data = new byte[array.Length * sizeof(int) * 2];
+        var scoreData = data.Slice(0, array.Length * sizeof(int));
+        var countData = data.Slice(array.Length * sizeof(int));
 
         for (var i = 0; i < array.Length; i++)
         {
-            BinaryPrimitives.WriteUInt32LittleEndian(temp4Bytes, (uint)array[i].Score);
-            temp4Bytes.Slice(0, sizeOfScoreInt).CopyTo(scoreSpan.Slice(i * sizeOfScoreInt, sizeOfScoreInt));
-
-            BinaryPrimitives.WriteUInt32LittleEndian(temp4Bytes, (uint)array[i].Count);
-            temp4Bytes.Slice(0, sizeOfCountsInt).CopyTo(countSpan.Slice(i * sizeOfCountsInt, sizeOfCountsInt));
+            BinaryPrimitives.WriteInt32LittleEndian(scoreData.Slice(i * sizeof(int)), array[i].Score);
+            BinaryPrimitives.WriteInt32LittleEndian(countData.Slice(i * sizeof(int)), array[i].Count);
         }
 
-        Write(scoreSpan);
-        Write(countSpan);
+        Write(data);
     }
 }
