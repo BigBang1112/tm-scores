@@ -1,24 +1,31 @@
 name: Publish NuGet
 
 on:
-  release:
-    types: [ published ]
+  push:
+    tags: [ 'v*' ]
   workflow_dispatch:
-
-permissions:
-  contents: write # important for release description edit and asset upload
-  packages: write
 
 jobs:
   publish:
     name: Publish NuGet
-    uses: bigbang1112/workflows/.github/workflows/publish-nuget.yml@main
-    with:
-      dotnet-version: |
-        10.x.x
-        9.x.x
-        8.x.x
-      project-path: TmScores
-      test-path: TmScores.Tests
-    secrets:
-      NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # creates the release and uploads the packages to it
+      packages: write # publishes to GitHub Packages
+      id-token: write # NuGet.org trusted publishing
+    concurrency:
+      group: publish-nuget-${{ github.ref }}
+      cancel-in-progress: false
+    steps:
+      - name: Build, test, and publish NuGet packages
+        uses: bigbang1112/workflows/publish-nuget-immutable@main
+        with:
+          dotnet-version: |
+            11.0.x
+            10.0.x
+            9.0.x
+            8.0.x
+          project-path: TmScores
+          test-path: TmScores.Tests
+          main-project: TmScores
+          nuget-user: ${{ vars.NUGET_USER }}

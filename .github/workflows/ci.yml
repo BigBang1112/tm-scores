@@ -5,13 +5,17 @@ on:
     branches: [ main, dev ]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   ci:
     name: Continuous Integration
-    uses: bigbang1112/workflows/.github/workflows/ci.yml@main
+    uses: bigbang1112/workflows/.github/workflows/dotnet-ci.yml@main
     with:
       dotnet-version: |
-        10.x.x
-        9.x.x
-        8.x.x
-      workloads: wasm-tools
+        11.0.x
+        10.0.x
+        9.0.x
+        8.0.x
+      workloads: wasm-tools-net10 # the .NET 11 SDK needs this one for the net10.0 Showcase
