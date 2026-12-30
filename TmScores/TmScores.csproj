@@ -2,7 +2,7 @@
 
     <PropertyGroup>
         <PackageId>TmScores</PackageId>
-        <Version>1.0.1</Version>
+        <Version>1.0.2</Version>
         <Authors>BigBang1112</Authors>
         <Description>A .NET library for reading and writing Trackmania master server score files.</Description>
         <Copyright>Copyright (c) 2026 Petr Pivoňka</Copyright>

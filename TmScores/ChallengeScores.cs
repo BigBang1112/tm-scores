@@ -6,8 +6,29 @@ namespace TmScores;
 
 public sealed class ChallengeScores : IScores, ICollection<Scores>
 {
+    private const byte DefaultVersion = 7;
+
+    private byte version = DefaultVersion;
     private List<Scores> challengeScores = [];
     private List<Scores> groupScores = [];
+
+    /// <summary>
+    /// Version of the format, 7 for TrackMania Forever (default) and 8 for ManiaPlanet 3. Only version 8 has <see cref="HighScore.FilePath"/> and <see cref="HighScore.GhostUrl"/>. The version isn't stored in the file.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The version isn't 7 or 8.</exception>
+    public byte Version
+    {
+        get => version;
+        set
+        {
+            if (value is not 7 and not 8)
+            {
+                throw new ArgumentOutOfRangeException(nameof(value), value, "Version must be 7 (TrackMania Forever) or 8 (ManiaPlanet 3).");
+            }
+
+            version = value;
+        }
+    }
 
     public DateTimeOffset? Timestamp { get; }
 
@@ -27,13 +48,21 @@ public sealed class ChallengeScores : IScores, ICollection<Scores>
         Timestamp = timestamp;
     }
 
-    public static ChallengeScores Deserialize(string fileName)
+    public static ChallengeScores Deserialize(string fileName) => Deserialize(fileName, DefaultVersion);
+
+    /// <inheritdoc cref="Deserialize(Stream, byte)"/>
+    public static ChallengeScores Deserialize(string fileName, byte version)
     {
         using var fs = File.OpenRead(fileName);
-        return Deserialize(fs);
+        return Deserialize(fs, version);
     }
 
-    public static ChallengeScores Deserialize(Stream stream)
+    public static ChallengeScores Deserialize(Stream stream) => Deserialize(stream, DefaultVersion);
+
+    /// <summary>
+    /// Reads gzip-compressed scores in the format of the given <see cref="Version"/>, which can't be detected from the file.
+    /// </summary>
+    public static ChallengeScores Deserialize(Stream stream, byte version)
     {
         ArgumentNullException.ThrowIfNull(stream);
 
@@ -43,25 +72,33 @@ public sealed class ChallengeScores : IScores, ICollection<Scores>
         using var r = new ScoresReader(gz);
         var rw = new ScoresReaderWriter(r);
 
-        var scores = new ChallengeScores(timestamp);
+        var scores = new ChallengeScores(timestamp) { Version = version };
         scores.ReadWrite(rw);
         return scores;
     }
 
-    public static ChallengeScores DeserializeRaw(string fileName)
+    public static ChallengeScores DeserializeRaw(string fileName) => DeserializeRaw(fileName, DefaultVersion);
+
+    /// <inheritdoc cref="DeserializeRaw(Stream, byte)"/>
+    public static ChallengeScores DeserializeRaw(string fileName, byte version)
     {
         using var fs = File.OpenRead(fileName);
-        return DeserializeRaw(fs);
+        return DeserializeRaw(fs, version);
     }
 
-    public static ChallengeScores DeserializeRaw(Stream stream)
+    public static ChallengeScores DeserializeRaw(Stream stream) => DeserializeRaw(stream, DefaultVersion);
+
+    /// <summary>
+    /// Reads uncompressed scores in the format of the given <see cref="Version"/>, which can't be detected from the file.
+    /// </summary>
+    public static ChallengeScores DeserializeRaw(Stream stream, byte version)
     {
         ArgumentNullException.ThrowIfNull(stream);
 
         using var r = new ScoresReader(stream);
         var rw = new ScoresReaderWriter(r);
 
-        var scores = new ChallengeScores();
+        var scores = new ChallengeScores { Version = version };
         scores.ReadWrite(rw);
         return scores;
     }
@@ -94,6 +131,8 @@ public sealed class ChallengeScores : IScores, ICollection<Scores>
 
     public void ReadWrite(ScoresReaderWriter rw)
     {
+        rw.Version = version;
+
         rw.ListReadableWritable(ref challengeScores, lengthPrefixAsByte: true);
         rw.ListReadableWritable(ref groupScores, lengthPrefixAsByte: true);
     }

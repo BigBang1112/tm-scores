@@ -41,6 +41,52 @@ public class ChallengeScoresTests
     }
 
     [Fact]
+    public void Version_New_IsTrackManiaForever()
+    {
+        Assert.Equal(expected: 7, actual: new ChallengeScores().Version);
+    }
+
+    [Theory]
+    [InlineData(6)]
+    [InlineData(9)]
+    public void Version_Unsupported_Throws(byte version)
+    {
+        Assert.Throws<ArgumentOutOfRangeException>(() => new ChallengeScores { Version = version });
+        Assert.Throws<ArgumentOutOfRangeException>(() => ChallengeScores.DeserializeRaw(new MemoryStream([0, 0]), version));
+    }
+
+    [Fact]
+    public void Serialization_ManiaPlanet3_KeepsGhosts()
+    {
+        HighScore[] zoneHighScores =
+        [
+            new(1, 1112, "bigbang1112", "BigBang1112", @"Replays\Ghost.Replay.Gbx", "http://localhost/ghost/1"),
+            new(2, 1113, "player", "Player", "", "")
+        ];
+        HighScore[] groupHighScores = [new(5, 1114, "other", "Other", "Other.Replay.Gbx", "http://localhost/ghost/2")];
+
+        var scores = new ChallengeScores
+        {
+            new Scores { LeagueName = "World", HighScores = zoneHighScores },
+            new Scores { LeagueName = "World|Czech Republic", HighScores = zoneHighScores }
+        };
+        scores.GroupScores.Add(new Scores { LeagueName = "My group", HighScores = groupHighScores });
+        scores.Version = 8;
+
+        using var ms = new MemoryStream();
+        scores.Serialize(ms);
+        ms.Position = 0;
+
+        var output = ChallengeScores.Deserialize(ms, version: 8);
+
+        Assert.Equal(expected: 8, actual: output.Version);
+        Assert.Equal(["World", "World|Czech Republic"], output.Select(x => x.LeagueName));
+        Assert.Equal(zoneHighScores, output[0].HighScores);
+        Assert.Equal(zoneHighScores, output[1].HighScores);
+        Assert.Equal(groupHighScores, Assert.Single(output.GroupScores).HighScores);
+    }
+
+    [Fact]
     public void Serialize()
     {
         var scores = new ChallengeScores

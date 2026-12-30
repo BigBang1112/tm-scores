@@ -84,7 +84,7 @@ scores.Serialize("challenge.gz");
 
 `Scores.Skillpoints` is the ranking, stored as `RecordUnit<int>` values. `Score` is a time in map scores and skill points in `GeneralScores`, and `Count` is the number of players with it.
 
-Each `HighScore` contains a rank, score, login, nickname, and, in campaign score version 8, optional `FilePath` and `GhostUrl` values.
+Each `HighScore` contains a rank, score, login, nickname, and optional `FilePath` and `GhostUrl` values. These two are only saved in version 8 of `CampaignScores` and `ChallengeScores`.
 
 `CampaignScores` contains `CampaignLeague` items. Each league has `ChallengeScores` per map and `MedalLeagues` per league. Medal data is split into `Race`, `Puzzle`, `Platform`, and `Stunts` play modes.
 
@@ -108,7 +108,20 @@ Zones are the items of `ChallengeScores`, and player groups are in `GroupScores`
 scores.GroupScores.Add(new Scores { LeagueName = "My group" });
 ```
 
-`ChallengeScores` only supports the TrackMania Forever format. ManiaPlanet 3 also expects file paths and ghost URLs in these files, which isn't supported yet.
+### TrackMania Forever and ManiaPlanet 3
+
+`CampaignScores` and `ChallengeScores` have a `Version`. Version 7 is the default and works with TrackMania Forever. Version 8 is for ManiaPlanet 3, which also expects the file path and ghost URL of each high score.
+
+```cs
+scores.Version = 8;
+scores.Serialize("challenge.gz");
+```
+
+`CampaignScores` files store their version, so it's set when you read one. **`ChallengeScores` files don't, so pass the version when you read one from ManiaPlanet 3:**
+
+```cs
+var mapScores = ChallengeScores.Deserialize("challenge.gz", version: 8);
+```
 
 ## Showcase
 

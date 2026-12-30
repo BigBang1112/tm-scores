@@ -159,6 +159,35 @@ public class SerializationBytesTests
         Assert.Equal([254, 255, 30000, -1, -2], output[0].HighScores.Select(x => x.Score));
     }
 
+    [Theory]
+    [InlineData(7, new byte[0])]
+    [InlineData(8, new byte[] { 1, 0, 0, 0, (byte)'F', 1, 0, 0, 0, (byte)'U' })]
+    public void ChallengeScores_Version_ExpectedBytes(byte version, byte[] ghostBytes)
+    {
+        var scores = new ChallengeScores
+        {
+            new Scores { LeagueName = "W", HighScores = [new(1, 1112, "L", "N", "F", "U")] }
+        };
+        scores.Version = version;
+
+        byte[] expected =
+        [
+            1, // zone count
+            1, 0, 0, 0, (byte)'W',
+            1, // has the ranking
+            15, 1, 0, 0, 0, 0, // empty ranking, lowest first
+            15, 1, 0, 0, 0, // one high score
+            1, 0, 0, 0,
+            88, 4, 0, 0,
+            1, 0, 0, 0, (byte)'L',
+            1, 0, 0, 0, (byte)'N',
+            .. ghostBytes, // file path and ghost URL
+            0 // group count
+        ];
+
+        Assert.Equal(expected, SerializeRaw(scores));
+    }
+
     [Fact]
     public void ChallengeScores_Groups_AreRead()
     {
